@@ -1,22 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Theme Toggle Logic
+    // The "light-theme" class lives on <html> (NOT <body>): the colour variables in css/style.css are
+    // defined on :root.light-theme, so they only change when the class is on <html>.
+    // A tiny script in <head> already added the class for a saved light choice (no flash on load);
+    // here we only sync the button icon and handle clicks.
     const themeBtn = document.getElementById('theme-toggle');
-    const body = document.body;
-    
-    // Check local storage for saved theme preference
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-        body.classList.add('light-theme');
-        updateThemeIcon(true);
-    }
+    const root = document.documentElement;
+
+    updateThemeIcon(root.classList.contains('light-theme'));
 
     themeBtn.addEventListener('click', () => {
-        body.classList.toggle('light-theme');
-        const isLight = body.classList.contains('light-theme');
-        
-        // Save to local storage
-        localStorage.setItem('theme', isLight ? 'light' : 'dark');
-        
+        root.classList.toggle('light-theme');
+        const isLight = root.classList.contains('light-theme');
+
+        // Save to local storage (can throw in private mode, the toggle must still work)
+        try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) { }
+
         // Update the button icon
         updateThemeIcon(isLight);
     });
@@ -168,4 +167,20 @@ document.addEventListener('DOMContentLoaded', () => {
             mobileBar.classList.toggle('is-hidden', entries[0].isIntersecting);
         }, { threshold: 0.2 }).observe(ctaSection);
     }
+
+    // 7. Demo clips: the native controls only show while a clip is hovered, focused or tapped,
+    // so they don't cover the small portrait clips. Without JS they are simply always visible.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('.demo-video').forEach(video => {
+        if (reduceMotion) {
+            video.autoplay = false;
+            video.pause();
+            return;                                     // keep the controls, let the visitor press play
+        }
+        video.controls = false;
+        ['pointerenter', 'focus', 'click'].forEach(ev => video.addEventListener(ev, () => { video.controls = true; }));
+        ['pointerleave', 'blur'].forEach(ev => video.addEventListener(ev, e => {
+            if (e.pointerType !== 'touch' && document.activeElement !== video) video.controls = false;
+        }));
+    });
 });
