@@ -85,11 +85,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const langBtn = document.getElementById('lang-toggle');
     const LANG_TEXT = {
         ar: {
-            title: 'منافسة | Monafasa — مش لازم تتمرن لوحدك',
+            title: 'منافسة | Monafasa — مش لازم التمرين يبقى ممل، حوّله للعبة',
             description: 'منافسة منصة لياقة اجتماعية بتحوّل التمرين الفردي للعبة تفاعلية.'
         },
         en: {
-            title: 'Monafasa | Never Train Alone',
+            title: "Monafasa | Training doesn't have to be boring, turn it into a game",
             description: 'Monafasa is a social fitness platform designed to turn solo workouts into interactive play.'
         }
     };
