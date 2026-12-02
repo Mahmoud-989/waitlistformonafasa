@@ -951,6 +951,36 @@ html[lang="ar"] .waitlist-form input {
     color: #e5484d;
 }
 
+.waitlist-perks {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.75rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+}
+
+.waitlist-perks li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.waitlist-perks svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .cta-secondary {
     margin-top: 2rem;
 }
