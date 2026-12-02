@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isLight = root.classList.contains('light-theme');
 
         // Save to local storage (can throw in private mode, the toggle must still work)
-        try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) { }
+        try { localStorage.setItem('theme-v2', isLight ? 'light' : 'dark'); } catch (e) { }
 
         // Update the button icon
         updateThemeIcon(isLight);
