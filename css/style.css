@@ -914,6 +914,43 @@ section {
     border-color: var(--accent);
 }
 
+/* The field is dir="ltr" so emails and +20... numbers render correctly; in Arabic it still sits on the right */
+html[lang="ar"] .waitlist-form input {
+    text-align: right;
+}
+
+/* Honeypot: takes no space and can't be seen or focused (no off-screen offset: that scrolls RTL pages sideways) */
+.waitlist-form .hp-field {
+    position: absolute;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.waitlist-form button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.form-status {
+    min-height: 1.6rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.form-status.is-success {
+    color: var(--text-main);
+}
+
+.form-status.is-error {
+    color: #e5484d;
+}
+
 .cta-secondary {
     margin-top: 2rem;
 }

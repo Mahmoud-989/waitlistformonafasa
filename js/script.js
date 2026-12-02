@@ -86,11 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const LANG_TEXT = {
         ar: {
             title: 'منافسة | Monafasa — مش لازم تتمرن لوحدك',
-            description: 'منافسة منصة لياقة اجتماعية تنافسية بتحوّل التمرين الفردي لمنافسة تفاعلية.'
+            description: 'منافسة منصة لياقة اجتماعية بتحوّل التمرين الفردي للعبة تفاعلية.'
         },
         en: {
             title: 'Monafasa | Never Train Alone',
-            description: 'Monafasa is a social competitive fitness platform designed to turn isolated workouts into interactive competition.'
+            description: 'Monafasa is a social fitness platform designed to turn solo workouts into interactive play.'
         }
     };
 
@@ -183,4 +183,104 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.pointerType !== 'touch' && document.activeElement !== video) video.controls = false;
         }));
     });
+
+    // 8. Waitlist form -> Google Sheet
+    // One field takes an email OR a WhatsApp number. The value is posted to a Google Apps Script web app
+    // (apps-script/Code.gs) that appends a row to the sheet. Paste the web app URL (ends in /exec) below.
+    const WAITLIST_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzdisbxybxWgeyrvaO-x8RXgbak0F9jT_84S27s8KMpA7llQHLdVkbb-oyx2MpKWQxR/exec';
+
+    const waitlistForm = document.getElementById('waitlist-form');
+    if (waitlistForm) {
+        const contactInput = waitlistForm.elements.contact;
+        const honeypot = waitlistForm.elements.website;
+        const statusEl = document.getElementById('waitlist-status');
+        const submitBtn = waitlistForm.querySelector('button[type="submit"]');
+
+        const WAITLIST_MSG = {
+            ar: {
+                invalid: 'اكتب إيميل صحيح أو رقم واتساب صحيح (مثال: 01012345678 أو +201012345678).',
+                sending: 'ثواني…',
+                success: 'تمام! اتسجّلت في قائمة الانتظار، وهنتواصل معاك قريب.',
+                duplicate: 'إنت مسجّل عندنا قبل كده، وهنتواصل معاك قريب.',
+                error: 'حصلت مشكلة وماقدرناش نسجّلك. جرّب تاني كمان شوية.'
+            },
+            en: {
+                invalid: 'Enter a valid email or WhatsApp number (e.g. +201012345678).',
+                sending: 'One moment…',
+                success: "You're on the waitlist! We'll be in touch soon.",
+                duplicate: "You're already on the list. We'll be in touch soon.",
+                error: "Something went wrong and we couldn't sign you up. Please try again in a moment."
+            }
+        };
+
+        const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const PHONE_RE = /^\+?\d{8,15}$/;
+
+        // Arabic-Indic digits (٠١٢٣…) are what an Arabic keyboard types: turn them into 0-9 first
+        function toLatinDigits(s) {
+            return s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+                    .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0);
+        }
+
+        // -> { type: 'email' | 'whatsapp', value } or null when it is neither
+        function classifyContact(raw) {
+            const v = toLatinDigits(raw).trim();
+            if (EMAIL_RE.test(v)) return { type: 'email', value: v.toLowerCase() };
+            const phone = v.replace(/[\s\-().]/g, '');
+            if (PHONE_RE.test(phone)) return { type: 'whatsapp', value: phone };
+            return null;
+        }
+
+        function showStatus(text, kind) {
+            statusEl.textContent = text;
+            statusEl.className = 'form-status' + (kind ? ' is-' + kind : '');
+        }
+
+        contactInput.addEventListener('input', () => contactInput.removeAttribute('aria-invalid'));
+
+        waitlistForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (submitBtn.disabled) return;
+
+            const lang = document.documentElement.lang === 'en' ? 'en' : 'ar';
+            const msg = WAITLIST_MSG[lang];
+
+            // A bot filled the hidden field: pretend it worked, store nothing
+            if (honeypot && honeypot.value) { showStatus(msg.success, 'success'); return; }
+
+            const contact = classifyContact(contactInput.value);
+            if (!contact) {
+                contactInput.setAttribute('aria-invalid', 'true');
+                showStatus(msg.invalid, 'error');
+                contactInput.focus();
+                return;
+            }
+
+            if (!WAITLIST_ENDPOINT) {
+                console.error('Waitlist: WAITLIST_ENDPOINT is empty in js/script.js. Paste the Apps Script web app URL.');
+                showStatus(msg.error, 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            showStatus(msg.sending, '');
+            try {
+                // text/plain keeps this a "simple" request (no CORS preflight), which Apps Script requires
+                const res = await fetch(WAITLIST_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ contact: contact.value, lang })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'rejected');
+                showStatus(data.duplicate ? msg.duplicate : msg.success, 'success');
+                waitlistForm.reset();
+            } catch (err) {
+                console.error('Waitlist signup failed:', err);
+                showStatus(msg.error, 'error');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    }
 });
